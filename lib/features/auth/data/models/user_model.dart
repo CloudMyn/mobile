@@ -25,6 +25,7 @@ class UserModel {
     this.joinDate,
     this.isActive,
     this.canChangeSchedule,
+    this.access,
   });
 
   final int id;
@@ -51,6 +52,9 @@ class UserModel {
   final String? joinDate;
   final bool? isActive;
   final bool? canChangeSchedule;
+
+  /// Konteks cakupan data dari backend (`access`); null pada respons lama.
+  final UserAccess? access;
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -94,11 +98,18 @@ class UserModel {
       joinDate: json['join_date'] as String?,
       isActive: json['is_active'] as bool?,
       canChangeSchedule: json['can_change_schedule'] as bool?,
+      access: json['access'] is Map<String, dynamic>
+          ? UserAccess.fromJson(json['access'] as Map<String, dynamic>)
+          : null,
     );
   }
 
   bool hasRole(String role) => roles.contains(role);
   bool hasPermission(String permission) => permissions.contains(permission);
+
+  /// Akun terhubung ke NIP (menu kinerja/TPP pribadi).
+  bool get hasNipLinked =>
+      access?.hasNip ?? nip.replaceAll(RegExp(r'\D'), '').isNotEmpty;
 
   UserModel copyWith({
     int? id,
@@ -125,6 +136,7 @@ class UserModel {
     String? joinDate,
     bool? isActive,
     bool? canChangeSchedule,
+    UserAccess? access,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -151,6 +163,7 @@ class UserModel {
       joinDate: joinDate ?? this.joinDate,
       isActive: isActive ?? this.isActive,
       canChangeSchedule: canChangeSchedule ?? this.canChangeSchedule,
+      access: access ?? this.access,
     );
   }
 
@@ -163,6 +176,28 @@ class UserModel {
       return parts[0][0].toUpperCase();
     }
     return '?';
+  }
+}
+
+/// Konteks akses dari `GET /auth/me` → `access` (lihat docs/bkn-sync/rencana-akses-role.md).
+class UserAccess {
+  const UserAccess({
+    required this.dataScope,
+    required this.hasNip,
+    required this.hasSubordinates,
+  });
+
+  /// `global` | `institution` | `own`.
+  final String dataScope;
+  final bool hasNip;
+  final bool hasSubordinates;
+
+  factory UserAccess.fromJson(Map<String, dynamic> json) {
+    return UserAccess(
+      dataScope: json['data_scope'] as String? ?? 'own',
+      hasNip: json['has_nip'] as bool? ?? false,
+      hasSubordinates: json['has_subordinates'] as bool? ?? false,
+    );
   }
 }
 

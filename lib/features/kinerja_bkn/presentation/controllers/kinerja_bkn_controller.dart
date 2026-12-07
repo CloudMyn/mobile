@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../../core/error/app_exception.dart';
+import '../../../../core/network/session_manager.dart';
 import '../../../../design_system/components/app_feedback.dart';
 import '../../data/models/kinerja_bkn_models.dart';
 import '../../data/services/kinerja_bkn_service.dart';
@@ -39,7 +40,17 @@ class KinerjaBknController extends GetxController {
   void onInit() {
     super.onInit();
     load();
-    if (isMine) _probeBawahan();
+    if (isMine) {
+      // Konteks dari /auth/me bila ada; kalau tidak (respons lama), periksa lewat endpoint bawahan.
+      final known = Get.isRegistered<SessionManager>()
+          ? Get.find<SessionManager>().currentUser.value?.access?.hasSubordinates
+          : null;
+      if (known != null) {
+        hasBawahan.value = known;
+      } else {
+        _probeBawahan();
+      }
+    }
   }
 
   Future<void> _probeBawahan() async {
