@@ -17,10 +17,8 @@ class DeveloperSupportController extends GetxController {
   final prefs = Get.find<SharedPreferences>();
 
   var attendances = <dynamic>[].obs;
-  var kinerjas = <dynamic>[].obs;
 
   var isLoading = false.obs;
-  var isLoadingKinerja = false.obs;
   var selectedMonth = DateTime.now().obs;
 
   var bypassAttendance = false.obs;
@@ -33,7 +31,6 @@ class DeveloperSupportController extends GetxController {
         prefs.getBool('bypass_attendance_activity') ?? false;
     mockGps.value = prefs.getBool('mock_gps_location') ?? false;
     fetchAttendances();
-    fetchKinerja();
   }
 
   void toggleBypassAttendance(bool val) {
@@ -68,27 +65,6 @@ class DeveloperSupportController extends GetxController {
     }
   }
 
-  void fetchKinerja() async {
-    isLoadingKinerja.value = true;
-    try {
-      final response = await _dio.get(
-        '/v1/activities',
-        queryParameters: {
-          'month': selectedMonth.value.month,
-          'year': selectedMonth.value.year,
-        },
-      );
-
-      if (response.data != null && response.data['data'] != null) {
-        kinerjas.value = response.data['data'];
-      }
-    } catch (e) {
-      Get.snackbar('Error', 'Gagal memuat data kinerja.');
-    } finally {
-      isLoadingKinerja.value = false;
-    }
-  }
-
   void updateAttendanceStatus(int id, Map<String, dynamic> data) async {
     try {
       await _dio.put('/system/developer-support/attendances/$id', data: data);
@@ -109,20 +85,9 @@ class DeveloperSupportController extends GetxController {
     }
   }
 
-  void deleteKinerja(int id) async {
-    try {
-      await _dio.delete('/v1/activities/$id');
-      Get.snackbar('Sukses', 'Data kinerja berhasil dihapus');
-      fetchKinerja();
-    } catch (e) {
-      Get.snackbar('Error', 'Gagal menghapus data kinerja');
-    }
-  }
-
   void changeMonth(DateTime newMonth) {
     selectedMonth.value = newMonth;
     fetchAttendances();
-    fetchKinerja();
   }
 }
 
@@ -136,7 +101,7 @@ class DeveloperSupportPage extends StatelessWidget {
     final typography = Theme.of(context).extension<AppTypography>()!;
 
     return DefaultTabController(
-      length: 2,
+      length: 1,
       child: Scaffold(
         backgroundColor: colors.background,
         appBar: AppTopAppBar(
@@ -242,7 +207,6 @@ class DeveloperSupportPage extends StatelessWidget {
               indicatorColor: colors.primary,
               tabs: const [
                 Tab(text: 'Presensi Harian'),
-                Tab(text: 'Kinerja'),
               ],
             ),
 
@@ -251,7 +215,6 @@ class DeveloperSupportPage extends StatelessWidget {
               child: TabBarView(
                 children: [
                   _buildAttendancesTab(controller, colors, typography),
-                  _buildKinerjaTab(controller, colors, typography),
                 ],
               ),
             ),
@@ -374,114 +337,6 @@ class DeveloperSupportPage extends StatelessWidget {
                     padding: EdgeInsets.all(AppSpacing.s4.w),
                     icon: Icon(Icons.delete, size: 18, color: colors.error),
                     onPressed: () => controller.deleteAttendance(record['id']),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    });
-  }
-
-  Widget _buildKinerjaTab(
-    DeveloperSupportController controller,
-    AppColors colors,
-    AppTypography typography,
-  ) {
-    return Obx(() {
-      if (controller.isLoadingKinerja.value) {
-        return Center(child: CircularProgressIndicator(color: colors.primary));
-      }
-
-      if (controller.kinerjas.isEmpty) {
-        return Center(
-          child: Text(
-            'Tidak ada data kinerja',
-            style: typography.bodyLarge.copyWith(color: colors.outline),
-          ),
-        );
-      }
-
-      return ListView.builder(
-        itemCount: controller.kinerjas.length,
-        padding: EdgeInsets.symmetric(
-          horizontal: AppSpacing.s16.w,
-          vertical: AppSpacing.s8.h,
-        ),
-        itemBuilder: (context, index) {
-          final record = controller.kinerjas[index];
-          final title = record['title'] ?? 'No Title';
-          final dateStr = record['activity_date'] ?? '';
-          final status = record['status'] ?? 'Unknown';
-
-          return Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.s8.h),
-            child: AppCard(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSpacing.s12.w,
-                vertical: AppSpacing.s12.h,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: typography.titleSmall.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(height: AppSpacing.s4.h),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_today,
-                              size: 12,
-                              color: colors.outline,
-                            ),
-                            SizedBox(width: AppSpacing.s4.w),
-                            Text(
-                              dateStr,
-                              style: typography.bodySmall.copyWith(
-                                color: colors.outline,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: AppSpacing.s8.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppSpacing.s8.w,
-                      vertical: AppSpacing.s4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.r4),
-                      border: Border.all(color: colors.outline),
-                    ),
-                    child: Text(
-                      status.toString().toUpperCase(),
-                      style: typography.labelSmall.copyWith(
-                        color: colors.outline,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: AppSpacing.s8.w),
-                  IconButton(
-                    constraints: const BoxConstraints(),
-                    padding: EdgeInsets.all(AppSpacing.s4.w),
-                    icon: Icon(Icons.delete, size: 18, color: colors.error),
-                    onPressed: () => controller.deleteKinerja(record['id']),
                   ),
                 ],
               ),

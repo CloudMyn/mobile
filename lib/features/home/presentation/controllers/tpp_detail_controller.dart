@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
 import '../../../../core/error/app_exception.dart';
-import '../../data/models/tpp_detail_model.dart';
+import '../../data/models/tpp_models.dart';
 import '../../data/services/statistik_service.dart';
 
 class TppDetailController extends GetxController {
@@ -45,8 +45,7 @@ class TppDetailController extends GetxController {
     errorMessage.value = null;
 
     try {
-      final res = await _service.fetchMyTpp(month: m, year: y);
-      tppData.value = res;
+      tppData.value = await _service.fetchMyTpp(month: m, year: y);
       selectedMonth.value = m;
       selectedYear.value = y;
     } on NetworkException {

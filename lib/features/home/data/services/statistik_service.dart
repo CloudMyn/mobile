@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/network/api_response.dart';
 import '../models/statistik_model.dart';
-import '../models/tpp_detail_model.dart';
+import '../models/tpp_models.dart';
 
 /// Service untuk GET /mobile/statistik dan /mobile/tpp/my
 class StatistikService {
@@ -34,7 +34,7 @@ class StatistikService {
     }
   }
 
-  Future<TppDetailModel> fetchMyTpp({
+  Future<TppDetailModel?> fetchMyTpp({
     required int month,
     required int year,
   }) async {
@@ -46,7 +46,7 @@ class StatistikService {
       return ApiResponse.fromJson(
         response.data!,
         (data) => TppDetailModel.fromJson(data as Map<String, dynamic>),
-      ).data!;
+      ).data;
     } on DioException catch (e) {
       final err = e.error;
       if (err is ApiException) throw err;
@@ -90,31 +90,4 @@ class StatistikService {
       );
     }
   }
-
-  Future<List<int>> downloadTppReportPdf({
-    required int year,
-    required int month,
-    required int userId,
-  }) async {
-    try {
-      final response = await _dio.get<List<int>>(
-        '/reports/tpp/user/$userId/pdf',
-        queryParameters: {
-          'year': year,
-          'month': month,
-        },
-        options: Options(responseType: ResponseType.bytes),
-      );
-      return response.data ?? [];
-    } on DioException catch (e) {
-      final err = e.error;
-      if (err is ApiException) throw err;
-      if (err is NetworkException) throw err;
-      throw ApiException(
-        statusCode: e.response?.statusCode ?? 0,
-        message: e.message ?? 'Gagal mengunduh laporan PDF TPP',
-      );
-    }
-  }
 }
-

@@ -6,7 +6,6 @@ import '../../../informasi/presentation/pages/informasi_page.dart';
 import 'tabs/activity_tab.dart';
 import 'tabs/home_tab.dart';
 import 'tabs/profile_tab.dart';
-// import '../../../skp/presentation/pages/skp_list_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});

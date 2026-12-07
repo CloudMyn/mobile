@@ -7,14 +7,12 @@ import '../../../../core/network/session_manager.dart';
 import '../../../../design_system/components/app_feedback.dart';
 import '../../../../design_system/components/feedback/app_dialog.dart';
 import '../../data/models/dashboard_model.dart';
-import '../../data/models/tpp_statistic.dart';
 import '../../data/models/monthly_attendance.dart';
 import '../../data/models/leave_quota.dart';
 import '../../data/services/dashboard_service.dart';
 import '../../../presensi/data/models/attendance_config.dart';
 import '../../../presensi/presentation/controllers/presensi_controller.dart';
 import '../../../presensi/presentation/pages/presence_page.dart';
-import '../../../kinerja/presentation/pages/kinerja_create_page.dart';
 
 class HomeController extends GetxController {
   HomeController({required DashboardService dashboardService})
@@ -33,7 +31,6 @@ class HomeController extends GetxController {
   final dashboardData = Rx<DashboardModel?>(null);
   final todaySchedule = Rx<TodaySchedule?>(null);
   final attendanceTypes = <AttendanceTypeConfig>[].obs;
-  final tppStatistic = Rx<TppStatistic?>(null);
   final monthlyAttendance = Rx<MonthlyAttendance?>(null);
   final pendingSubmission = Rx<DashboardPendingSubmission?>(null);
 
@@ -83,10 +80,6 @@ class HomeController extends GetxController {
       attendanceTypes.assignAll(data.attendanceTypes);
       pendingSubmission.value = data.pendingSubmission;
       unreadNotifications.value = data.unreadNotificationsCount;
-
-      if (data.currentTpp != null) {
-        tppStatistic.value = TppStatistic.fromDashboard(data.currentTpp!);
-      }
 
       // Update session user dengan data terkini dari dashboard
       Get.find<SessionManager>().setUser(data.user);
@@ -188,7 +181,6 @@ class HomeController extends GetxController {
       );
       
       await loadDashboard();
-      Get.to(() => const KinerjaCreatePage());
     } catch (e) {
       AppLoadingOverlay.hide();
       AppFeedback.showSnackbar(

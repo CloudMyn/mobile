@@ -4,10 +4,9 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../../core/error/app_exception.dart';
-import '../../../../core/network/session_manager.dart';
 import '../../data/services/statistik_service.dart';
 
-enum ReportType { attendance, tpp }
+enum ReportType { attendance }
 
 class ReportViewerController extends GetxController {
   ReportViewerController({StatistikService? service})
@@ -71,31 +70,12 @@ class ReportViewerController extends GetxController {
     pdfFilePath.value = null;
 
     try {
-      List<int> bytes = [];
-      if (reportType.value == ReportType.attendance) {
-        bytes = await _service.downloadAttendanceReportPdf(
-          year: selectedYear.value,
-          month: selectedMonth.value,
-          scope: selectedScope.value,
-          date: selectedDate.value,
-        );
-      } else {
-        final userId = Get.isRegistered<SessionManager>()
-            ? Get.find<SessionManager>().currentUser.value?.id
-            : null;
-        if (userId == null) {
-          throw ApiException(
-            statusCode: 401,
-            message: 'User ID tidak ditemukan. Silakan login ulang.',
-          );
-        }
-
-        bytes = await _service.downloadTppReportPdf(
-          year: selectedYear.value,
-          month: selectedMonth.value,
-          userId: userId,
-        );
-      }
+      final bytes = await _service.downloadAttendanceReportPdf(
+        year: selectedYear.value,
+        month: selectedMonth.value,
+        scope: selectedScope.value,
+        date: selectedDate.value,
+      );
 
       if (bytes.isEmpty) {
         throw ApiException(

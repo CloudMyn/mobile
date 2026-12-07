@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 
 import '../../../../design_system/components/organisms/app_top_app_bar.dart';
 import '../../../../design_system/tokens/app_colors.dart';
-import '../../../../design_system/tokens/app_radius.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../design_system/tokens/app_typography.dart';
 import '../controllers/report_viewer_controller.dart';
@@ -86,55 +85,6 @@ class _ReportViewerPageState extends State<ReportViewerPage> {
       ),
       body: Column(
         children: [
-          // Segmented button for switching report type (Presensi vs TPP)
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppSpacing.s16.w,
-              vertical: AppSpacing.s8.h,
-            ),
-            color: colors.surface,
-            child: Obx(() {
-              final isAttendance =
-                  _ctrl.reportType.value == ReportType.attendance;
-              return Container(
-                decoration: BoxDecoration(
-                  color: colors.outline.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppRadius.r12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _TabButton(
-                        label: 'Laporan Presensi',
-                        icon: Icons.calendar_month_rounded,
-                        isSelected: isAttendance,
-                        colors: colors,
-                        typography: typography,
-                        onTap: () {
-                          _resetZoom();
-                          _ctrl.setReportType(ReportType.attendance);
-                        },
-                      ),
-                    ),
-                    Expanded(
-                      child: _TabButton(
-                        label: 'Laporan TPP',
-                        icon: Icons.account_balance_wallet_rounded,
-                        isSelected: !isAttendance,
-                        colors: colors,
-                        typography: typography,
-                        onTap: () {
-                          _resetZoom();
-                          _ctrl.setReportType(ReportType.tpp);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ),
-
           // Active filter banner info
           Obx(() {
             final monthStr = _monthNames[_ctrl.selectedMonth.value];
@@ -282,66 +232,6 @@ class _ReportViewerPageState extends State<ReportViewerPage> {
           foregroundColor: colors.onPrimary,
         );
       }),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.colors,
-    required this.typography,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final AppColors colors;
-  final AppTypography typography;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(vertical: AppSpacing.s10.h),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.r8),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 16.w,
-              color: isSelected ? colors.primary : colors.outline,
-            ),
-            SizedBox(width: AppSpacing.s4.w),
-            Text(
-              label,
-              style: typography.bodySmall.copyWith(
-                color: isSelected ? colors.primary : colors.onSurface,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -20,13 +20,9 @@ import '../../features/home/presentation/controllers/home_controller.dart';
 import '../../features/home/presentation/controllers/notification_controller.dart';
 import '../../features/home/presentation/controllers/statistik_controller.dart';
 import '../../features/home/presentation/controllers/work_calendar_controller.dart';
+import '../../features/kinerja_bkn/data/services/kinerja_bkn_service.dart';
 import '../../features/informasi/data/services/informasi_service.dart';
 import '../../features/informasi/presentation/controllers/informasi_controller.dart';
-import '../../features/kinerja/data/services/kinerja_bawahan_service.dart';
-import '../../features/kinerja/data/services/kinerja_service.dart';
-import '../../features/kinerja/presentation/controllers/kinerja_bawahan_controller.dart';
-import '../../features/kinerja/presentation/controllers/kinerja_controller.dart';
-import '../../features/kinerja/presentation/controllers/kinerja_statistik_controller.dart';
 import '../../features/presensi/data/repositories/attendance_history_repository.dart';
 import '../../features/presensi/data/repositories/presensi_repository.dart';
 import '../../features/presensi/data/services/face_service.dart';
@@ -43,8 +39,6 @@ import '../../features/submission/data/services/submission_service.dart';
 import '../../features/submission/data/services/subordinate_submission_service.dart';
 import '../../features/submission/presentation/controllers/submission_controller.dart';
 import '../../features/submission/presentation/controllers/subordinate_submission_controller.dart';
-import '../../features/skp/data/repositories/skp_report_repository.dart';
-import '../../features/skp/presentation/controllers/skp_list_controller.dart';
 
 /// Mendaftarkan semua dependency global.
 /// Async deps (SharedPreferences, FlutterSecureStorage) di-inisialisasi
@@ -150,23 +144,8 @@ class AppBindings extends Bindings {
       fenix: true,
     );
 
-    // ── Kinerja ───────────────────────────────────────────────────────────────
-    Get.put<KinerjaService>(ApiKinerjaService(Get.find<Dio>()), permanent: true);
-    Get.lazyPut<KinerjaController>(
-      () => KinerjaController(service: Get.find<KinerjaService>()),
-      fenix: true,
-    );
-
-    Get.put<KinerjaBawahanService>(ApiKinerjaBawahanService(Get.find<Dio>()), permanent: true);
-    Get.lazyPut<KinerjaBawahanController>(
-      () => KinerjaBawahanController(service: Get.find<KinerjaBawahanService>()),
-      fenix: true,
-    );
-
-    Get.lazyPut<KinerjaStatistikController>(
-      () => KinerjaStatistikController(service: Get.find<KinerjaService>()),
-      fenix: true,
-    );
+    // ── Kinerja BKN (hanya baca) ──────────────────────────────────────────────
+    Get.put<KinerjaBknService>(ApiKinerjaBknService(Get.find<Dio>()), permanent: true);
 
     // ── Home ──────────────────────────────────────────────────────────────────
     Get.lazyPut<HomeController>(
@@ -216,13 +195,6 @@ class AppBindings extends Bindings {
     Get.put<InformasiService>(InformasiService(dio), permanent: true);
     Get.lazyPut<InformasiController>(
       () => InformasiController(service: Get.find<InformasiService>()),
-      fenix: true,
-    );
-
-    // ── SKP (Laporan Bulanan) ──────────────────────────────────────────────────
-    Get.put<SkpReportRepository>(ApiSkpReportRepository(dio), permanent: true);
-    Get.lazyPut<SkpListController>(
-      () => SkpListController(repository: Get.find<SkpReportRepository>()),
       fenix: true,
     );
   }

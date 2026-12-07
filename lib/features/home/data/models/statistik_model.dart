@@ -1,3 +1,5 @@
+import 'tpp_models.dart';
+
 /// Model untuk response GET /mobile/statistik
 class StatistikModel {
   const StatistikModel({
@@ -9,7 +11,7 @@ class StatistikModel {
   });
 
   final StatistikPeriod period;
-  final StatistikTpp? tpp;
+  final TppSummary? tpp;
   final StatistikAttendance attendance;
   final List<StatistikLeaveBalance> leaveBalances;
   final List<StatistikRecentSubmission> recentSubmissions;
@@ -18,7 +20,7 @@ class StatistikModel {
     return StatistikModel(
       period: StatistikPeriod.fromJson(json['period'] as Map<String, dynamic>),
       tpp: json['tpp'] != null
-          ? StatistikTpp.fromJson(json['tpp'] as Map<String, dynamic>)
+          ? TppSummary.fromJson(json['tpp'] as Map<String, dynamic>)
           : null,
       attendance: StatistikAttendance.fromJson(
           json['attendance'] as Map<String, dynamic>),
@@ -57,158 +59,6 @@ class StatistikPeriod {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-
-class StatistikTpp {
-  const StatistikTpp({
-    required this.id,
-    required this.periodDate,
-    required this.amountBeforeDeduction,
-    required this.amountAfterDeduction,
-    required this.deductionAmount,
-    required this.disciplineScore,
-    required this.activityScore,
-    required this.dailyRecords,
-    this.paguJabatan,
-    this.attendanceNetPagu,
-    this.skpScorePct,
-    this.skpAmountRp,
-    this.taxDeductionRp,
-    this.finalTakeHomePayRp,
-    this.ekpStatus,
-    this.ekpPredikat,
-    this.ekpPercentage,
-    this.disciplinePortionPagu,
-    this.disciplineDeductionRp,
-    this.disciplineNetRp,
-    this.activityPortionPagu,
-    this.activityDeductionRp,
-    this.activityNetRp,
-    this.approvedActivityDays,
-    this.totalWorkDays,
-    this.totalTppGrossRp,
-  });
-
-  final int id;
-  final String periodDate; // "2026-05"
-  final int amountBeforeDeduction;
-  final int amountAfterDeduction;
-  final int deductionAmount;
-  final double disciplineScore; // 0.0–1.0
-  final double activityScore;   // 0.0–1.0
-  final List<StatistikTppDailyRecord> dailyRecords;
-
-  final int? paguJabatan;
-  final int? attendanceNetPagu;
-  final double? skpScorePct;
-  final int? skpAmountRp;
-  final int? taxDeductionRp;
-  final int? finalTakeHomePayRp;
-  final String? ekpStatus;
-  final String? ekpPredikat;
-  final double? ekpPercentage;
-
-  final int? disciplinePortionPagu;
-  final int? disciplineDeductionRp;
-  final int? disciplineNetRp;
-  final int? activityPortionPagu;
-  final int? activityDeductionRp;
-  final int? activityNetRp;
-  final int? approvedActivityDays;
-  final int? totalWorkDays;
-  final int? totalTppGrossRp;
-
-  int get pagu => paguJabatan ?? amountBeforeDeduction;
-  int get dispPagu => disciplinePortionPagu ?? (pagu * 0.4).round();
-  int get dispNet => disciplineNetRp ?? (attendanceNetPagu ?? (dispPagu * disciplineScore).round());
-  int get actPagu => activityPortionPagu ?? (pagu * 0.6).round();
-  int get actNet => activityNetRp ?? (actPagu * activityScore).round();
-  int get approvedDays => approvedActivityDays ?? 0;
-  int get workDays => totalWorkDays ?? 0;
-
-  String get displayPredikat {
-    if (ekpPredikat != null && ekpPredikat!.trim().isNotEmpty) {
-      return ekpPredikat!;
-    }
-    return 'Kinerja Harian ${(activityScore * 100).toInt()}%';
-  }
-
-  factory StatistikTpp.fromJson(Map<String, dynamic> json) {
-    return StatistikTpp(
-      id: json['id'] as int,
-      periodDate: json['period_date'] as String? ?? '',
-      amountBeforeDeduction:
-          (json['amount_before_deduction'] as num?)?.toInt() ?? 0,
-      amountAfterDeduction:
-          (json['amount_after_deduction'] as num?)?.toInt() ?? 0,
-      deductionAmount: (json['deduction_amount'] as num?)?.toInt() ?? 0,
-      disciplineScore:
-          ((json['discipline_score'] as num?)?.toDouble() ?? 0) / 100,
-      activityScore: ((json['activity_score'] as num?)?.toDouble() ?? 0) / 100,
-      dailyRecords: (json['daily_records'] as List<dynamic>? ?? [])
-          .map((e) =>
-              StatistikTppDailyRecord.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      paguJabatan: (json['pagu_jabatan'] as num?)?.toInt(),
-      attendanceNetPagu: (json['attendance_net_pagu'] as num?)?.toInt(),
-      skpScorePct: (json['skp_score_pct'] as num?)?.toDouble(),
-      skpAmountRp: (json['skp_amount_rp'] as num?)?.toInt(),
-      taxDeductionRp: (json['tax_deduction_rp'] as num?)?.toInt(),
-      finalTakeHomePayRp: (json['final_take_home_pay_rp'] as num?)?.toInt(),
-      ekpStatus: json['ekp_status'] as String?,
-      ekpPredikat: json['ekp_predikat'] as String?,
-      ekpPercentage: (json['ekp_percentage'] as num?)?.toDouble(),
-      disciplinePortionPagu: (json['discipline_portion_pagu'] as num?)?.toInt(),
-      disciplineDeductionRp: (json['discipline_deduction_rp'] as num?)?.toInt(),
-      disciplineNetRp: (json['discipline_net_rp'] as num?)?.toInt(),
-      activityPortionPagu: (json['activity_portion_pagu'] as num?)?.toInt(),
-      activityDeductionRp: (json['activity_deduction_rp'] as num?)?.toInt(),
-      activityNetRp: (json['activity_net_rp'] as num?)?.toInt(),
-      approvedActivityDays: (json['approved_activity_days'] as num?)?.toInt(),
-      totalWorkDays: (json['total_work_days'] as num?)?.toInt(),
-      totalTppGrossRp: (json['total_tpp_gross_rp'] as num?)?.toInt(),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-class StatistikTppDailyRecord {
-  const StatistikTppDailyRecord({
-    required this.id,
-    required this.recordDate,
-    required this.isWorkday,
-    required this.attendanceStatus,
-    required this.totalLateMinutes,
-    required this.totalEarlyLeaveMinutes,
-    required this.disciplineDeductionPct,
-    required this.hasApprovedActivity,
-    required this.activityDeductionPct,
-  });
-
-  final int id;
-  final String recordDate;
-  final bool isWorkday;
-  final String? attendanceStatus;
-  final int totalLateMinutes;
-  final int totalEarlyLeaveMinutes;
-  final double disciplineDeductionPct;
-  final bool hasApprovedActivity;
-  final double activityDeductionPct;
-
-  factory StatistikTppDailyRecord.fromJson(Map<String, dynamic> json) {
-    return StatistikTppDailyRecord(
-      id: json['id'] as int? ?? 0,
-      recordDate: json['record_date'] as String? ?? '',
-      isWorkday: json['is_workday'] as bool? ?? true,
-      attendanceStatus: json['attendance_status'] as String?,
-      totalLateMinutes: json['total_late_minutes'] as int? ?? 0,
-      totalEarlyLeaveMinutes: json['total_early_leave_minutes'] as int? ?? 0,
-      disciplineDeductionPct: (json['discipline_deduction_pct'] as num?)?.toDouble() ?? 0.0,
-      hasApprovedActivity: json['has_approved_activity'] as bool? ?? false,
-      activityDeductionPct: (json['activity_deduction_pct'] as num?)?.toDouble() ?? 0.0,
-    );
-  }
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 

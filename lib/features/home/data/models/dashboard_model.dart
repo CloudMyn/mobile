@@ -1,3 +1,4 @@
+import 'tpp_models.dart';
 import '../../../auth/data/models/user_model.dart';
 
 /// Model utama response GET /mobile/dashboard.
@@ -16,7 +17,7 @@ class DashboardModel {
   final UserModel user;
   final TodaySchedule? todaySchedule;
   final DashboardPendingSubmission? pendingSubmission;
-  final DashboardTpp? currentTpp;
+  final TppSummary? currentTpp;
   final int unreadNotificationsCount;
   final DashboardInstitutionInfo? institutionInfo;
   final List<AttendanceTypeConfig> attendanceTypes;
@@ -36,7 +37,7 @@ class DashboardModel {
             )
           : null,
       currentTpp: json['current_tpp'] != null
-          ? DashboardTpp.fromJson(json['current_tpp'] as Map<String, dynamic>)
+          ? TppSummary.fromJson(json['current_tpp'] as Map<String, dynamic>)
           : null,
       unreadNotificationsCount:
           int.tryParse(json['unread_notifications_count']?.toString() ?? '') ??
@@ -360,46 +361,6 @@ class RequiredLocation {
 //  TPP & Submission summary
 // ─────────────────────────────────────────────────────────────────────────────
 
-class DashboardTpp {
-  const DashboardTpp({
-    required this.id,
-    required this.periodDate,
-    required this.amountBeforeDeduction,
-    required this.amountAfterDeduction,
-    required this.deductionAmount,
-    required this.disciplineScore,
-    required this.activityScore,
-  });
-
-  final int id;
-  final String periodDate; // "2026-05"
-  final double amountBeforeDeduction;
-  final double amountAfterDeduction;
-  final double deductionAmount;
-  final double disciplineScore;
-  final double activityScore;
-
-  factory DashboardTpp.fromJson(Map<String, dynamic> json) {
-    return DashboardTpp(
-      id: json['id'] as int,
-      periodDate: json['period_date'] as String? ?? '',
-      amountBeforeDeduction:
-          double.tryParse(json['amount_before_deduction']?.toString() ?? '') ??
-          0.0,
-      amountAfterDeduction:
-          double.tryParse(json['amount_after_deduction']?.toString() ?? '') ??
-          0.0,
-      deductionAmount:
-          double.tryParse(json['deduction_amount']?.toString() ?? '') ?? 0.0,
-      disciplineScore:
-          (double.tryParse(json['discipline_score']?.toString() ?? '') ?? 0.0) /
-              100,
-      activityScore:
-          (double.tryParse(json['activity_score']?.toString() ?? '') ?? 0.0) /
-              100,
-    );
-  }
-}
 
 class DashboardPendingSubmission {
   const DashboardPendingSubmission({

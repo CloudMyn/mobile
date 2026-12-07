@@ -16,7 +16,7 @@ import '../../../presensi/presentation/widgets/presensi_step_indicator.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/models/dashboard_model.dart';
 import '../controllers/home_controller.dart';
-import '../../../kinerja/presentation/pages/kinerja_create_page.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Card gabungan: profil pengguna, jadwal hari ini, dan tombol presensi.
 /// Slot presensi dirender secara dinamis dari [TodaySchedule.records].
@@ -396,7 +396,7 @@ class _AttendanceCardState extends State<AttendanceCard> {
                               ),
                               SizedBox(height: AppSpacing.s2.h),
                               Text(
-                                'Catat aktivitas kinerja harian Anda.',
+                                'Isi kinerja harian Anda di e-Kinerja BKN.',
                                 style: typography.caption.copyWith(
                                   color: colors.onSurface.withValues(alpha: 0.6),
                                 ),
@@ -406,9 +406,9 @@ class _AttendanceCardState extends State<AttendanceCard> {
                         ),
                         SizedBox(width: AppSpacing.s8.w),
                         ElevatedButton.icon(
-                          onPressed: () => Get.to(() => const KinerjaCreatePage()),
-                          icon: Icon(Icons.add_task_rounded, size: 16.sp),
-                          label: const Text('Isi Kinerja'),
+                          onPressed: () => launchUrl(Uri.parse('https://kinerja.bkn.go.id'), mode: LaunchMode.externalApplication),
+                          icon: Icon(Icons.open_in_new_rounded, size: 16.sp),
+                          label: const Text('Buka e-Kinerja'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colors.success,
                             foregroundColor: colors.onPrimary,
