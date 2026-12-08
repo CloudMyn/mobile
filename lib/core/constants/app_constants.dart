@@ -25,10 +25,10 @@ class AppConstants {
   // =========================================================================
 
   /// Semantic version (major.minor.patch) — dibaca dari pubspec.yaml.
-  static const String versionName = '1.17.0';
+  static const String versionName = '1.18.0';
 
   /// Build number — dibaca dari pubspec.yaml (angka setelah '+').
-  static const int buildNumber = 1;
+  static const int buildNumber = 2;
 
   /// Versi lengkap untuk ditampilkan di UI (contoh: "v1.0.0+1").
   static String get fullVersion => 'v$versionName+$buildNumber';
