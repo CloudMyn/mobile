@@ -203,7 +203,11 @@ class _SummaryCard extends StatelessWidget {
     final colors = Theme.of(context).extension<AppColors>()!;
     final typography = Theme.of(context).extension<AppTypography>()!;
     final pct = summary.capaianPct;
-    final color = pct >= 80 ? colors.success : (pct >= 50 ? colors.warning : colors.error);
+    // Tanpa HKE server mengembalikan 100% (aturan TPP); itu bukan capaian nyata.
+    final hasCapaian = summary.hke > 0;
+    final color = !hasCapaian
+        ? colors.onSurface.withValues(alpha: 0.4)
+        : (pct >= 80 ? colors.success : (pct >= 50 ? colors.warning : colors.error));
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,15 +217,18 @@ class _SummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text('Capaian Kinerja', style: typography.titleSmall),
-              Text('${pct.toStringAsFixed(pct == pct.roundToDouble() ? 0 : 1)}%',
+              Text(hasCapaian ? '${pct.toStringAsFixed(pct == pct.roundToDouble() ? 0 : 1)}%' : '—',
                   style: typography.h2.copyWith(color: color, fontWeight: FontWeight.bold)),
             ],
           ),
+          if (!hasCapaian)
+            Text('Belum ada hari kerja efektif',
+                style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
           SizedBox(height: AppSpacing.s8.h),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.r8),
             child: LinearProgressIndicator(
-              value: (pct / 100).clamp(0, 1),
+              value: hasCapaian ? (pct / 100).clamp(0, 1) : 0,
               minHeight: 8,
               color: color,
               backgroundColor: color.withValues(alpha: 0.15),

@@ -88,7 +88,10 @@ class _KinerjaBawahanBknPageState extends State<KinerjaBawahanBknPage> {
                 itemCount: rows.length,
                 itemBuilder: (_, i) {
                   final r = rows[i];
-                  final color = r.capaianPct >= 80 ? colors.success : (r.capaianPct >= 50 ? colors.warning : colors.error);
+                  final hasCapaian = r.hke > 0; // HKE 0 → 100% dari server bukan capaian nyata
+                  final color = !hasCapaian
+                      ? colors.onSurface.withValues(alpha: 0.4)
+                      : (r.capaianPct >= 80 ? colors.success : (r.capaianPct >= 50 ? colors.warning : colors.error));
                   return Padding(
                     padding: EdgeInsets.only(bottom: AppSpacing.s8.h),
                     child: AppCard(
@@ -104,7 +107,7 @@ class _KinerjaBawahanBknPageState extends State<KinerjaBawahanBknPage> {
                             ),
                           ]),
                         ),
-                        Text('${r.capaianPct.toStringAsFixed(0)}%', style: typography.titleMedium.copyWith(color: color, fontWeight: FontWeight.bold)),
+                        Text(hasCapaian ? '${r.capaianPct.toStringAsFixed(0)}%' : '—', style: typography.titleMedium.copyWith(color: color, fontWeight: FontWeight.bold)),
                       ]),
                     ),
                   );
