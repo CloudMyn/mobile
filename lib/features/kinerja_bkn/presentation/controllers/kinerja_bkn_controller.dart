@@ -15,8 +15,7 @@ String errorText(Object e) {
 
 /// Kinerja satu bulan milik sendiri (`userId` null) atau milik bawahan.
 class KinerjaBknController extends GetxController {
-  KinerjaBknController({required KinerjaBknService service, this.userId})
-      : _service = service;
+  KinerjaBknController({required KinerjaBknService service, this.userId}) : _service = service;
 
   final KinerjaBknService _service;
   final int? userId;
@@ -42,9 +41,7 @@ class KinerjaBknController extends GetxController {
     load();
     if (isMine) {
       // Konteks dari /auth/me bila ada; kalau tidak (respons lama), periksa lewat endpoint bawahan.
-      final known = Get.isRegistered<SessionManager>()
-          ? Get.find<SessionManager>().currentUser.value?.access?.hasSubordinates
-          : null;
+      final known = Get.isRegistered<SessionManager>() ? Get.find<SessionManager>().currentUser.value?.access?.hasSubordinates : null;
       if (known != null) {
         hasBawahan.value = known;
       } else {
@@ -66,9 +63,7 @@ class KinerjaBknController extends GetxController {
     error.value = null;
     try {
       final key = monthKey(month.value);
-      data.value = isMine
-          ? await _service.fetchMe(key)
-          : await _service.fetchUser(userId!, key);
+      data.value = isMine ? await _service.fetchMe(key) : await _service.fetchUser(userId!, key);
     } catch (e) {
       error.value = errorText(e);
     } finally {
@@ -82,6 +77,77 @@ class KinerjaBknController extends GetxController {
     if (next.isAfter(DateTime(now.year, now.month))) return;
     month.value = next;
     await load();
+  }
+
+  /// Sedang menarik satu bulan dari BKN.
+  final syncingMonth = false.obs;
+
+  /// Tanggal (`yyyy-MM-dd`) yang sedang ditarik dari BKN.
+  final syncingDays = <String>{}.obs;
+
+  static String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  bool canSyncDay(DateTime d) {
+    final today = DateTime.now();
+    return isMine && !DateTime(d.year, d.month, d.day).isAfter(DateTime(today.year, today.month, today.day));
+  }
+
+  /// Tarik langsung bulan yang sedang dilihat dari BKN, lalu muat ulang.
+  Future<void> syncMonth() async {
+    if (!isMine || syncingMonth.value) return;
+    syncingMonth.value = true;
+    try {
+      final r = await _service.syncMe(month: monthKey(month.value));
+      _report(r, 'Sinkron ${monthKey(month.value)}');
+      await load();
+    } catch (e) {
+      _reportError(e);
+    } finally {
+      syncingMonth.value = false;
+    }
+  }
+
+  /// Tarik langsung satu tanggal dari BKN, lalu muat ulang.
+  Future<void> syncDay(DateTime d) async {
+    final key = dayKey(d);
+    if (!canSyncDay(d) || syncingDays.contains(key) || syncingMonth.value) return;
+    syncingDays.add(key);
+    try {
+      final r = await _service.syncMe(date: key);
+      _report(r, 'Sinkron ${d.day}/${d.month}');
+      await load();
+    } catch (e) {
+      _reportError(e);
+    } finally {
+      syncingDays.remove(key);
+    }
+  }
+
+  void _report(KinerjaSyncResult r, String title) {
+    if (!r.allOk) {
+      AppFeedback.showSnackbar(
+        title: title,
+        message: '${r.synced} dari ${r.dates} tanggal berhasil. Gagal: ${r.failedDates.join(', ')}.',
+        type: FeedbackType.warning,
+      );
+      return;
+    }
+    AppFeedback.showSnackbar(
+      title: title,
+      message: r.changes == 0
+          ? 'Data sudah terbaru (${r.dates} tanggal diperiksa).'
+          : '${r.inserted} baru, ${r.updated} diubah, ${r.deleted} dihapus dari ${r.dates} tanggal.',
+      type: FeedbackType.success,
+    );
+  }
+
+  void _reportError(Object e) {
+    final tooOften = e is ApiException && e.statusCode == 429;
+    AppFeedback.showSnackbar(
+      title: tooOften ? 'Terlalu sering' : 'Gagal menarik data BKN',
+      message: errorText(e),
+      type: tooOften ? FeedbackType.warning : FeedbackType.error,
+    );
   }
 
   /// Tarik ulang dari BKN lalu muat ulang. Hanya untuk data sendiri; dibatasi server 1× per 5 menit.

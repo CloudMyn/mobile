@@ -20,8 +20,19 @@ import 'kinerja_skp_page.dart';
 
 const _ekinerjaUrl = 'https://kinerja.bkn.go.id';
 const _bulan = [
-  '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  '',
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
 ];
 const _hari = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
@@ -91,6 +102,21 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
             padding: EdgeInsets.fromLTRB(AppSpacing.s16.w, AppSpacing.s8.h, AppSpacing.s16.w, AppSpacing.s32.h),
             children: [
               _MonthSwitcher(c: c),
+              if (mine) ...[
+                SizedBox(height: AppSpacing.s8.h),
+                Obx(
+                  () => AppButton(
+                    label: c.syncingMonth.value
+                        ? 'Menarik data ${bulanLabel(c.month.value)}…'
+                        : 'Tarik data ${bulanLabel(c.month.value)} dari BKN',
+                    icon: Icons.cloud_download_outlined,
+                    style: AppButtonStyle.outlined,
+                    fullWidth: true,
+                    isLoading: c.syncingMonth.value,
+                    onPressed: c.syncingMonth.value ? null : c.syncMonth,
+                  ),
+                ),
+              ],
               SizedBox(height: AppSpacing.s12.h),
               if (d != null) ...[
                 _SourceBadge(summary: d.summary),
@@ -99,11 +125,7 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
                 SizedBox(height: AppSpacing.s12.h),
               ],
               if (mine) ...[
-                AppButton(
-                  label: 'Isi di e-Kinerja BKN',
-                  icon: Icons.open_in_new_rounded,
-                  onPressed: _openEkinerja,
-                ),
+                AppButton(label: 'Isi di e-Kinerja BKN', icon: Icons.open_in_new_rounded, onPressed: _openEkinerja),
                 SizedBox(height: AppSpacing.s8.h),
                 Text(
                   'Kinerja harian diinput di aplikasi e-Kinerja BKN; data di sini disinkronkan otomatis.',
@@ -111,9 +133,15 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
                 ),
                 SizedBox(height: AppSpacing.s12.h),
                 _NavTile(icon: Icons.assignment_outlined, label: 'SKP Saya', onTap: () => Get.to(() => const KinerjaSkpPage())),
-                Obx(() => c.hasBawahan.value
-                    ? _NavTile(icon: Icons.groups_outlined, label: 'Kinerja Bawahan', onTap: () => Get.to(() => const KinerjaBawahanBknPage()))
-                    : const SizedBox.shrink()),
+                Obx(
+                  () => c.hasBawahan.value
+                      ? _NavTile(
+                          icon: Icons.groups_outlined,
+                          label: 'Kinerja Bawahan',
+                          onTap: () => Get.to(() => const KinerjaBawahanBknPage()),
+                        )
+                      : const SizedBox.shrink(),
+                ),
                 SizedBox(height: AppSpacing.s12.h),
               ],
               if (d != null && !d.summary.nipMatched)
@@ -137,19 +165,19 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
     if (days.isEmpty) {
       return [const AppEmptyState(title: 'Belum ada data', subtitle: 'Tidak ada hari kerja pada bulan ini.')];
     }
-    return [for (final day in days) _DayCard(day: day)];
+    return [for (final day in days) _DayCard(day: day, c: c)];
   }
 
   Widget _skeleton() => ListView(
-        padding: EdgeInsets.all(AppSpacing.s16.w),
-        children: List.generate(
-          4,
-          (_) => Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.s12.h),
-            child: AppSkeleton(height: 90.h),
-          ),
-        ),
-      );
+    padding: EdgeInsets.all(AppSpacing.s16.w),
+    children: List.generate(
+      4,
+      (_) => Padding(
+        padding: EdgeInsets.only(bottom: AppSpacing.s12.h),
+        child: AppSkeleton(height: 90.h),
+      ),
+    ),
+  );
 }
 
 class _MonthSwitcher extends StatelessWidget {
@@ -186,11 +214,15 @@ class _SourceBadge extends StatelessWidget {
     final text = t == null
         ? 'Sumber: e-Kinerja BKN · belum pernah sinkron'
         : 'Sumber: e-Kinerja BKN · sinkron ${two(t.day)}/${two(t.month)} ${two(t.hour)}:${two(t.minute)}';
-    return Row(children: [
-      Icon(Icons.sync_rounded, size: 14, color: colors.onSurface.withValues(alpha: 0.6)),
-      SizedBox(width: 6.w),
-      Expanded(child: Text(text, style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6)))),
-    ]);
+    return Row(
+      children: [
+        Icon(Icons.sync_rounded, size: 14, color: colors.onSurface.withValues(alpha: 0.6)),
+        SizedBox(width: 6.w),
+        Expanded(
+          child: Text(text, style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
+        ),
+      ],
+    );
   }
 }
 
@@ -217,13 +249,14 @@ class _SummaryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text('Capaian Kinerja', style: typography.titleSmall),
-              Text(hasCapaian ? '${pct.toStringAsFixed(pct == pct.roundToDouble() ? 0 : 1)}%' : '—',
-                  style: typography.h2.copyWith(color: color, fontWeight: FontWeight.bold)),
+              Text(
+                hasCapaian ? '${pct.toStringAsFixed(pct == pct.roundToDouble() ? 0 : 1)}%' : '—',
+                style: typography.h2.copyWith(color: color, fontWeight: FontWeight.bold),
+              ),
             ],
           ),
           if (!hasCapaian)
-            Text('Belum ada hari kerja efektif',
-                style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
+            Text('Belum ada hari kerja efektif', style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
           SizedBox(height: AppSpacing.s8.h),
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.r8),
@@ -235,11 +268,13 @@ class _SummaryCard extends StatelessWidget {
             ),
           ),
           SizedBox(height: AppSpacing.s12.h),
-          Row(children: [
-            _stat('Hari kerja (HK)', '${summary.hk}', typography, colors),
-            _stat('Hari efektif (HKE)', '${summary.hke}', typography, colors),
-            _stat('Ada kinerja (HP)', '${summary.hp}', typography, colors),
-          ]),
+          Row(
+            children: [
+              _stat('Hari kerja (HK)', '${summary.hk}', typography, colors),
+              _stat('Hari efektif (HKE)', '${summary.hke}', typography, colors),
+              _stat('Ada kinerja (HP)', '${summary.hp}', typography, colors),
+            ],
+          ),
           if (summary.cutoffAt != null) ...[
             SizedBox(height: AppSpacing.s8.h),
             Text(
@@ -253,11 +288,14 @@ class _SummaryCard extends StatelessWidget {
   }
 
   Widget _stat(String label, String value, AppTypography t, AppColors colors) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: t.titleLarge.copyWith(fontWeight: FontWeight.bold)),
-          Text(label, style: t.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
-        ]),
-      );
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: t.titleLarge.copyWith(fontWeight: FontWeight.bold)),
+        Text(label, style: t.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
+      ],
+    ),
+  );
 }
 
 class _NavTile extends StatelessWidget {
@@ -274,20 +312,23 @@ class _NavTile extends StatelessWidget {
       child: AppCard(
         outlined: true,
         onTap: onTap,
-        child: Row(children: [
-          Icon(icon),
-          SizedBox(width: AppSpacing.s12.w),
-          Expanded(child: Text(label, style: typography.titleSmall)),
-          const Icon(Icons.chevron_right_rounded),
-        ]),
+        child: Row(
+          children: [
+            Icon(icon),
+            SizedBox(width: AppSpacing.s12.w),
+            Expanded(child: Text(label, style: typography.titleSmall)),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _DayCard extends StatelessWidget {
-  const _DayCard({required this.day});
+  const _DayCard({required this.day, required this.c});
   final KinerjaDay day;
+  final KinerjaBknController c;
 
   @override
   Widget build(BuildContext context) {
@@ -297,8 +338,8 @@ class _DayCard extends StatelessWidget {
     final (String label, Color color) = !day.isHke
         ? (day.isHk ? 'Tidak dihitung (${day.dayStatus ?? '-'})' : 'Libur', colors.onSurface.withValues(alpha: 0.5))
         : day.counted
-            ? ('Terhitung', colors.success)
-            : (day.items.isEmpty ? 'Belum ada kinerja' : 'Tidak valid', colors.error);
+        ? ('Terhitung', colors.success)
+        : (day.items.isEmpty ? 'Belum ada kinerja' : 'Tidak valid', colors.error);
 
     return Padding(
       padding: EdgeInsets.only(bottom: AppSpacing.s8.h),
@@ -307,39 +348,75 @@ class _DayCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Expanded(
-                child: Text(
-                  '${_hari[day.date.weekday]}, ${day.date.day} ${_bulan[day.date.month]}',
-                  style: typography.titleSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text('${_hari[day.date.weekday]}, ${day.date.day} ${_bulan[day.date.month]}', style: typography.titleSmall),
                 ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.r8)),
-                child: Text(label, style: typography.labelSmall.copyWith(color: color, fontWeight: FontWeight.w600)),
-              ),
-            ]),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.r8)),
+                  child: Text(
+                    label,
+                    style: typography.labelSmall.copyWith(color: color, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (c.canSyncDay(day.date))
+                  Obx(() {
+                    final busy = c.syncingDays.contains(KinerjaBknController.dayKey(day.date));
+                    return SizedBox(
+                      width: 36.w,
+                      height: 32.h,
+                      child: busy
+                          ? Center(
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
+                              ),
+                            )
+                          : IconButton(
+                              padding: EdgeInsets.zero,
+                              tooltip: 'Tarik data tanggal ini dari BKN',
+                              iconSize: 18,
+                              onPressed: c.syncingMonth.value ? null : () => c.syncDay(day.date),
+                              icon: Icon(Icons.sync_rounded, color: colors.onSurface.withValues(alpha: 0.7)),
+                            ),
+                    );
+                  }),
+              ],
+            ),
             for (final item in day.items) ...[
               SizedBox(height: AppSpacing.s8.h),
               InkWell(
                 onTap: () => _showItem(context, item),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(item.counted ? Icons.check_circle_outline : Icons.schedule_rounded,
-                      size: 16, color: item.counted ? colors.success : colors.warning),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(item.kegiatan, maxLines: 2, overflow: TextOverflow.ellipsis, style: typography.bodyMedium),
-                      Text(
-                        [item.waktuText, item.realisasiText, if (item.lateInput) 'diinput terlambat']
-                            .where((e) => e.isNotEmpty)
-                            .join(' · '),
-                        style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      item.counted ? Icons.check_circle_outline : Icons.schedule_rounded,
+                      size: 16,
+                      color: item.counted ? colors.success : colors.warning,
+                    ),
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.kegiatan, maxLines: 2, overflow: TextOverflow.ellipsis, style: typography.bodyMedium),
+                          Text(
+                            [
+                              item.waktuText,
+                              item.realisasiText,
+                              if (item.lateInput) 'diinput terlambat',
+                            ].where((e) => e.isNotEmpty).join(' · '),
+                            style: typography.caption.copyWith(color: colors.onSurface.withValues(alpha: 0.6)),
+                          ),
+                        ],
                       ),
-                    ]),
-                  ),
-                ]),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],
@@ -386,10 +463,16 @@ class _DayCard extends StatelessWidget {
   }
 
   Widget _row(String k, String v, AppTypography t, AppColors colors) => Padding(
-        padding: EdgeInsets.only(bottom: 6.h),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 100.w, child: Text(k, style: t.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.6)))),
-          Expanded(child: Text(v, style: t.bodyMedium)),
-        ]),
-      );
+    padding: EdgeInsets.only(bottom: 6.h),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 100.w,
+          child: Text(k, style: t.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.6))),
+        ),
+        Expanded(child: Text(v, style: t.bodyMedium)),
+      ],
+    ),
+  );
 }

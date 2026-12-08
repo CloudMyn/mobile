@@ -8,11 +8,8 @@ class KinerjaRenaksi {
   final String? target;
   final String? satuan;
 
-  factory KinerjaRenaksi.fromJson(Map<String, dynamic> j) => KinerjaRenaksi(
-        deskripsi: j['deskripsi'] as String?,
-        target: j['target']?.toString(),
-        satuan: j['satuan'] as String?,
-      );
+  factory KinerjaRenaksi.fromJson(Map<String, dynamic> j) =>
+      KinerjaRenaksi(deskripsi: j['deskripsi'] as String?, target: j['target']?.toString(), satuan: j['satuan'] as String?);
 }
 
 class KinerjaItem {
@@ -56,20 +53,18 @@ class KinerjaItem {
   }
 
   factory KinerjaItem.fromJson(Map<String, dynamic> j) => KinerjaItem(
-        id: _int(j['id']),
-        kegiatan: (j['kegiatan'] as String?) ?? '-',
-        realisasi: j['realisasi']?.toString(),
-        satuan: j['satuan'] as String?,
-        waktuMulai: j['waktu_mulai'] as String?,
-        waktuSelesai: j['waktu_selesai'] as String?,
-        buktiEviden: j['bukti_eviden'] as String?,
-        renaksi: j['renaksi'] is Map<String, dynamic>
-            ? KinerjaRenaksi.fromJson(j['renaksi'] as Map<String, dynamic>)
-            : null,
-        createdAt: j['created_at'] as String?,
-        counted: j['counted'] as bool? ?? true,
-        lateInput: j['late_input'] as bool? ?? false,
-      );
+    id: _int(j['id']),
+    kegiatan: (j['kegiatan'] as String?) ?? '-',
+    realisasi: j['realisasi']?.toString(),
+    satuan: j['satuan'] as String?,
+    waktuMulai: j['waktu_mulai'] as String?,
+    waktuSelesai: j['waktu_selesai'] as String?,
+    buktiEviden: j['bukti_eviden'] as String?,
+    renaksi: j['renaksi'] is Map<String, dynamic> ? KinerjaRenaksi.fromJson(j['renaksi'] as Map<String, dynamic>) : null,
+    createdAt: j['created_at'] as String?,
+    counted: j['counted'] as bool? ?? true,
+    lateInput: j['late_input'] as bool? ?? false,
+  );
 }
 
 class KinerjaDay {
@@ -92,15 +87,13 @@ class KinerjaDay {
   final List<KinerjaItem> items;
 
   factory KinerjaDay.fromJson(Map<String, dynamic> j) => KinerjaDay(
-        date: DateTime.parse(j['date'] as String),
-        isHk: j['is_hk'] as bool? ?? false,
-        isHke: j['is_hke'] as bool? ?? false,
-        dayStatus: j['day_status'] as String?,
-        counted: j['counted'] as bool? ?? false,
-        items: ((j['items'] as List?) ?? [])
-            .map((e) => KinerjaItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    date: DateTime.parse(j['date'] as String),
+    isHk: j['is_hk'] as bool? ?? false,
+    isHke: j['is_hke'] as bool? ?? false,
+    dayStatus: j['day_status'] as String?,
+    counted: j['counted'] as bool? ?? false,
+    items: ((j['items'] as List?) ?? []).map((e) => KinerjaItem.fromJson(e as Map<String, dynamic>)).toList(),
+  );
 }
 
 class KinerjaSummary {
@@ -125,15 +118,15 @@ class KinerjaSummary {
   final String? skpStatus;
 
   factory KinerjaSummary.fromJson(Map<String, dynamic> j) => KinerjaSummary(
-        hk: _int(j['hk']),
-        hke: _int(j['hke']),
-        hp: _int(j['hp']),
-        capaianPct: _dbl(j['capaian_pct']),
-        cutoffAt: DateTime.tryParse('${j['cutoff_at'] ?? ''}')?.toLocal(),
-        lastSyncedAt: DateTime.tryParse('${j['last_synced_at'] ?? ''}')?.toLocal(),
-        nipMatched: j['nip_matched'] as bool? ?? false,
-        skpStatus: j['skp_status']?.toString(),
-      );
+    hk: _int(j['hk']),
+    hke: _int(j['hke']),
+    hp: _int(j['hp']),
+    capaianPct: _dbl(j['capaian_pct']),
+    cutoffAt: DateTime.tryParse('${j['cutoff_at'] ?? ''}')?.toLocal(),
+    lastSyncedAt: DateTime.tryParse('${j['last_synced_at'] ?? ''}')?.toLocal(),
+    nipMatched: j['nip_matched'] as bool? ?? false,
+    skpStatus: j['skp_status']?.toString(),
+  );
 }
 
 class KinerjaBulan {
@@ -142,11 +135,9 @@ class KinerjaBulan {
   final List<KinerjaDay> days;
 
   factory KinerjaBulan.fromJson(Map<String, dynamic> j) => KinerjaBulan(
-        summary: KinerjaSummary.fromJson(j['summary'] as Map<String, dynamic>),
-        days: ((j['days'] as List?) ?? [])
-            .map((e) => KinerjaDay.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    summary: KinerjaSummary.fromJson(j['summary'] as Map<String, dynamic>),
+    days: ((j['days'] as List?) ?? []).map((e) => KinerjaDay.fromJson(e as Map<String, dynamic>)).toList(),
+  );
 }
 
 class KinerjaBawahan {
@@ -173,16 +164,16 @@ class KinerjaBawahan {
   final bool nipMatched;
 
   factory KinerjaBawahan.fromJson(Map<String, dynamic> j) => KinerjaBawahan(
-        userId: _int(j['user_id']),
-        nip: j['nip'] as String?,
-        name: (j['name'] as String?) ?? '-',
-        hke: _int(j['hke']),
-        hp: _int(j['hp']),
-        capaianPct: _dbl(j['capaian_pct']),
-        itemCount: _int(j['item_count']),
-        lastInputAt: DateTime.tryParse('${j['last_input_at'] ?? ''}')?.toLocal(),
-        nipMatched: j['nip_matched'] as bool? ?? false,
-      );
+    userId: _int(j['user_id']),
+    nip: j['nip'] as String?,
+    name: (j['name'] as String?) ?? '-',
+    hke: _int(j['hke']),
+    hp: _int(j['hp']),
+    capaianPct: _dbl(j['capaian_pct']),
+    itemCount: _int(j['item_count']),
+    lastInputAt: DateTime.tryParse('${j['last_input_at'] ?? ''}')?.toLocal(),
+    nipMatched: j['nip_matched'] as bool? ?? false,
+  );
 }
 
 class SkpIndikator {
@@ -191,11 +182,8 @@ class SkpIndikator {
   final String? target;
   final String? satuan;
 
-  factory SkpIndikator.fromJson(Map<String, dynamic> j) => SkpIndikator(
-        indikator: j['indikator'] as String?,
-        target: j['target']?.toString(),
-        satuan: j['satuan'] as String?,
-      );
+  factory SkpIndikator.fromJson(Map<String, dynamic> j) =>
+      SkpIndikator(indikator: j['indikator'] as String?, target: j['target']?.toString(), satuan: j['satuan'] as String?);
 }
 
 class SkpRhk {
@@ -205,12 +193,10 @@ class SkpRhk {
   final List<SkpIndikator> indikators;
 
   factory SkpRhk.fromJson(Map<String, dynamic> j) => SkpRhk(
-        rhk: j['rhk'] as String?,
-        aspek: j['aspek'] as String?,
-        indikators: ((j['indikators'] as List?) ?? [])
-            .map((e) => SkpIndikator.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    rhk: j['rhk'] as String?,
+    aspek: j['aspek'] as String?,
+    indikators: ((j['indikators'] as List?) ?? []).map((e) => SkpIndikator.fromJson(e as Map<String, dynamic>)).toList(),
+  );
 }
 
 class KinerjaSkp {
@@ -233,14 +219,12 @@ class KinerjaSkp {
   final List<SkpRhk> rhks;
 
   factory KinerjaSkp.fromJson(Map<String, dynamic> j) => KinerjaSkp(
-        tahun: _int(j['tahun']),
-        periodeAwal: j['periode_awal'] as String?,
-        periodeAkhir: j['periode_akhir'] as String?,
-        status: j['status'] as String?,
-        jabatan: j['jabatan'] as String?,
-        atasanNama: (j['atasan'] is Map) ? (j['atasan'] as Map)['nama'] as String? : null,
-        rhks: ((j['rhks'] as List?) ?? [])
-            .map((e) => SkpRhk.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    tahun: _int(j['tahun']),
+    periodeAwal: j['periode_awal'] as String?,
+    periodeAkhir: j['periode_akhir'] as String?,
+    status: j['status'] as String?,
+    jabatan: j['jabatan'] as String?,
+    atasanNama: (j['atasan'] is Map) ? (j['atasan'] as Map)['nama'] as String? : null,
+    rhks: ((j['rhks'] as List?) ?? []).map((e) => SkpRhk.fromJson(e as Map<String, dynamic>)).toList(),
+  );
 }

@@ -46,8 +46,10 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
     return Scaffold(
       backgroundColor: colors.background,
       appBar: const AppTopAppBar(title: 'SKP Saya', variant: AppTopAppBarVariant.withBack),
-      body: Column(children: [
-        Obx(() => Row(
+      body: Column(
+        children: [
+          Obx(
+            () => Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(onPressed: () => c.shiftYear(-1), icon: const Icon(Icons.chevron_left_rounded)),
@@ -57,51 +59,61 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
               ],
-            )),
-        Expanded(
-          child: Obx(() {
-            if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator());
-            if (c.error.value != null && c.items.isEmpty) return AppErrorState(message: c.error.value!, onRetry: c.load);
-            if (c.items.isEmpty) {
-              return const AppEmptyState(title: 'Belum ada SKP', subtitle: 'SKP diisi dan disetujui di e-Kinerja BKN.');
-            }
-            return RefreshIndicator(
-              onRefresh: c.load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(AppSpacing.s16.w, 0, AppSpacing.s16.w, AppSpacing.s32.h),
-                children: [
-                  for (final s in c.items)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.s12.h),
-                      child: AppCard(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${s.periodeAwal ?? '-'} s.d. ${s.periodeAkhir ?? '-'}', style: typography.titleSmall),
-                          if (s.status != null) Text('Status: ${s.status}', style: typography.bodySmall),
-                          if (s.jabatan != null) Text(s.jabatan!, style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7))),
-                          if (s.atasanNama != null) Text('Atasan: ${s.atasanNama}', style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7))),
-                          SizedBox(height: AppSpacing.s8.h),
-                          for (final r in s.rhks) ...[
-                            Divider(color: colors.outline.withValues(alpha: 0.3)),
-                            Text(r.rhk ?? '-', style: typography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                            for (final i in r.indikators)
-                              Padding(
-                                padding: EdgeInsets.only(top: 4.h),
-                                child: Text(
-                                  '• ${i.indikator ?? '-'}${i.target != null ? ' (target ${i.target}${i.satuan != null ? ' ${i.satuan}' : ''})' : ''}',
-                                  style: typography.bodySmall,
+            ),
+          ),
+          Expanded(
+            child: Obx(() {
+              if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator());
+              if (c.error.value != null && c.items.isEmpty) return AppErrorState(message: c.error.value!, onRetry: c.load);
+              if (c.items.isEmpty) {
+                return const AppEmptyState(title: 'Belum ada SKP', subtitle: 'SKP diisi dan disetujui di e-Kinerja BKN.');
+              }
+              return RefreshIndicator(
+                onRefresh: c.load,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(AppSpacing.s16.w, 0, AppSpacing.s16.w, AppSpacing.s32.h),
+                  children: [
+                    for (final s in c.items)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: AppSpacing.s12.h),
+                        child: AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${s.periodeAwal ?? '-'} s.d. ${s.periodeAkhir ?? '-'}', style: typography.titleSmall),
+                              if (s.status != null) Text('Status: ${s.status}', style: typography.bodySmall),
+                              if (s.jabatan != null)
+                                Text(s.jabatan!, style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7))),
+                              if (s.atasanNama != null)
+                                Text(
+                                  'Atasan: ${s.atasanNama}',
+                                  style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7)),
                                 ),
-                              ),
-                          ],
-                        ]),
+                              SizedBox(height: AppSpacing.s8.h),
+                              for (final r in s.rhks) ...[
+                                Divider(color: colors.outline.withValues(alpha: 0.3)),
+                                Text(r.rhk ?? '-', style: typography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                                for (final i in r.indikators)
+                                  Padding(
+                                    padding: EdgeInsets.only(top: 4.h),
+                                    child: Text(
+                                      '• ${i.indikator ?? '-'}${i.target != null ? ' (target ${i.target}${i.satuan != null ? ' ${i.satuan}' : ''})' : ''}',
+                                      style: typography.bodySmall,
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            );
-          }),
-        ),
-      ]),
+                  ],
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
     );
   }
 }
