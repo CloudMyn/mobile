@@ -67,3 +67,44 @@ class SkpPill extends StatelessWidget {
     );
   }
 }
+
+/// "Sesuai Ekspektasi", "Di Atas Ekspektasi", "Baik", ... dari nilai mentah BKN.
+String penilaianLabel(String? raw) {
+  final v = (raw ?? '').trim().toLowerCase();
+  if (v.isEmpty) return '-';
+  if (v.contains('atas')) return 'Di Atas Ekspektasi';
+  if (v.contains('bawah')) return 'Di Bawah Ekspektasi';
+  if (v.contains('sesuai')) return 'Sesuai Ekspektasi';
+  return v.split(RegExp(r'[\s_]+')).where((w) => w.isNotEmpty).map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
+}
+
+/// Nama periode tanpa awalan "Periode ".
+String periodeLabel(String nama) => nama.replaceFirst(RegExp(r'^periode\s+', caseSensitive: false), '');
+
+/// Rentang tanggal periode, mis. "1 Jul 2026 – 30 Sep 2026".
+String periodeRangeLabel(PenilaianPeriode p) => '${_fmt(p.periodeAwal)} – ${_fmt(p.periodeAkhir)}';
+
+/// Warna untuk predikat / hasil kerja / perilaku kerja.
+Color penilaianColor(AppColors colors, String? raw) {
+  final v = (raw ?? '').toLowerCase();
+  if (v.contains('sangat baik') || v.contains('atas')) return colors.success;
+  if (v == 'baik' || v.contains('sesuai')) return colors.primary;
+  if (v.contains('perbaikan') || v.contains('bawah')) return colors.warning;
+  if (v.contains('kurang')) return colors.error;
+  return colors.onSurface.withValues(alpha: 0.6);
+}
+
+/// Badge predikat akhir; "Belum dinilai" bila kosong.
+class PredikatBadge extends StatelessWidget {
+  const PredikatBadge({super.key, required this.predikat});
+  final String? predikat;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>()!;
+    if (predikat == null || predikat!.trim().isEmpty) {
+      return SkpPill(label: 'Belum dinilai', color: colors.onSurface.withValues(alpha: 0.6));
+    }
+    return SkpPill(label: penilaianLabel(predikat), color: penilaianColor(colors, predikat), icon: Icons.workspace_premium_outlined);
+  }
+}

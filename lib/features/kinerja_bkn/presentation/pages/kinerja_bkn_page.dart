@@ -16,6 +16,7 @@ import '../../data/models/kinerja_bkn_models.dart';
 import '../../data/services/kinerja_bkn_service.dart';
 import '../controllers/kinerja_bkn_controller.dart';
 import 'kinerja_bawahan_bkn_page.dart';
+import 'kinerja_penilaian_page.dart';
 import 'kinerja_skp_page.dart';
 
 const _ekinerjaUrl = 'https://kinerja.bkn.go.id';
@@ -133,6 +134,11 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
                 ),
                 SizedBox(height: AppSpacing.s12.h),
                 _NavTile(icon: Icons.assignment_outlined, label: 'SKP Saya', onTap: () => Get.to(() => const KinerjaSkpPage())),
+                _NavTile(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Laporan Penilaian',
+                  onTap: () => Get.to(() => const KinerjaPenilaianPage()),
+                ),
                 Obx(
                   () => c.hasBawahan.value
                       ? _NavTile(
@@ -143,6 +149,19 @@ class _KinerjaBknPageState extends State<KinerjaBknPage> {
                       : const SizedBox.shrink(),
                 ),
                 SizedBox(height: AppSpacing.s12.h),
+              ],
+              if (!mine) ...[
+                _NavTile(
+                  icon: Icons.assignment_outlined,
+                  label: 'SKP',
+                  onTap: () => Get.to(() => KinerjaSkpPage(userId: widget.userId, name: widget.name)),
+                ),
+                _NavTile(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Laporan Penilaian',
+                  onTap: () => Get.to(() => KinerjaPenilaianPage(userId: widget.userId, name: widget.name)),
+                ),
+                SizedBox(height: AppSpacing.s4.h),
               ],
               if (d != null && !d.summary.nipMatched)
                 AppCard(

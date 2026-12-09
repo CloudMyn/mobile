@@ -1,5 +1,11 @@
 /// Model kinerja harian dari e-Kinerja BKN (hanya baca).
 int _int(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+List<String> _strings(dynamic v) => ((v as List?) ?? const []).map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+String? _str(dynamic v) {
+  final s = v?.toString().trim();
+  return (s == null || s.isEmpty) ? null : s;
+}
+
 double _dbl(dynamic v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 
 class KinerjaRenaksi {
@@ -196,8 +202,9 @@ class SkpIndikator {
 }
 
 class SkpRhk {
-  const SkpRhk({this.rhk, this.jenis, this.aspek, this.urutan, required this.indikators});
+  const SkpRhk({this.rhk, this.jenis, this.aspek, this.urutan, this.rhkAtasan, required this.indikators});
   final String? rhk;
+  final String? rhkAtasan;
   final String? jenis;
   final String? aspek;
   final int? urutan;
@@ -210,18 +217,30 @@ class SkpRhk {
     jenis: j['jenis'] as String?,
     aspek: j['aspek'] as String?,
     urutan: j['urutan'] == null ? null : _int(j['urutan']),
+    rhkAtasan: j['rhk_atasan'] as String?,
     indikators: ((j['indikators'] as List?) ?? []).map((e) => SkpIndikator.fromJson(e as Map<String, dynamic>)).toList(),
   );
 }
 
 class SkpPerilaku {
-  const SkpPerilaku({this.kode, this.perilaku, this.ekspektasi});
+  const SkpPerilaku({this.kode, this.perilaku, this.ekspektasi, this.detil = const [], this.feedback = const []});
   final String? kode;
   final String? perilaku;
   final String? ekspektasi;
 
-  factory SkpPerilaku.fromJson(Map<String, dynamic> j) =>
-      SkpPerilaku(kode: j['kode']?.toString(), perilaku: j['perilaku'] as String?, ekspektasi: j['ekspektasi'] as String?);
+  /// Uraian nilai perilaku (BerAKHLAK).
+  final List<String> detil;
+
+  /// Feedback atasan (hanya pada laporan penilaian).
+  final List<String> feedback;
+
+  factory SkpPerilaku.fromJson(Map<String, dynamic> j) => SkpPerilaku(
+    kode: j['kode']?.toString(),
+    perilaku: j['perilaku'] as String?,
+    ekspektasi: j['ekspektasi'] as String?,
+    detil: _strings(j['detil']),
+    feedback: _strings(j['feedback']),
+  );
 }
 
 /// Status SKP dari BKN, disederhanakan untuk tampilan.
@@ -301,6 +320,231 @@ class KinerjaSkp {
       detailSyncedAt: DateTime.tryParse('${j['detail_synced_at'] ?? ''}')?.toLocal(),
       rhks: ((j['rhks'] as List?) ?? []).map((e) => SkpRhk.fromJson(e as Map<String, dynamic>)).toList(),
       perilaku: ((j['perilaku'] as List?) ?? []).map((e) => SkpPerilaku.fromJson(e as Map<String, dynamic>)).toList(),
+    );
+  }
+}
+
+// ── Laporan hasil penilaian ─────────────────────────────────────────────
+
+class PenilaianPeriode {
+  const PenilaianPeriode({
+    required this.id,
+    required this.nama,
+    required this.tahun,
+    this.periodeAwal,
+    this.periodeAkhir,
+    this.isFinal = false,
+  });
+  final String id;
+  final String nama;
+  final int tahun;
+  final String? periodeAwal;
+  final String? periodeAkhir;
+  final bool isFinal;
+
+  factory PenilaianPeriode.fromJson(Map<String, dynamic> j) => PenilaianPeriode(
+    id: '${j['id']}',
+    nama: (j['nama'] as String?) ?? '-',
+    tahun: _int(j['tahun']),
+    periodeAwal: j['periode_awal'] as String?,
+    periodeAkhir: j['periode_akhir'] as String?,
+    isFinal: j['is_final'] as bool? ?? false,
+  );
+}
+
+/// Predikat dari BKN, mis. hasil kerja/perilaku "sesuai", predikat "baik".
+class PenilaianPredikat {
+  const PenilaianPredikat({this.hasilKerja, this.perilakuKerja, this.predikat});
+  final String? hasilKerja;
+  final String? perilakuKerja;
+  final String? predikat;
+
+  static PenilaianPredikat? fromJson(dynamic j) => j is Map
+      ? PenilaianPredikat(hasilKerja: _str(j['hasil_kerja']), perilakuKerja: _str(j['perilaku_kerja']), predikat: _str(j['predikat']))
+      : null;
+}
+
+/// Satu baris daftar laporan: satu SKP pada satu periode.
+class PenilaianItem {
+  const PenilaianItem({required this.periode, required this.skpId, this.skpJabatan, this.penilaian, this.rincianDiperbarui});
+  final PenilaianPeriode periode;
+  final String skpId;
+  final String? skpJabatan;
+  final PenilaianPredikat? penilaian;
+  final DateTime? rincianDiperbarui;
+
+  factory PenilaianItem.fromJson(Map<String, dynamic> j) {
+    final skp = (j['skp'] as Map?) ?? const {};
+    return PenilaianItem(
+      periode: PenilaianPeriode.fromJson(j['periode'] as Map<String, dynamic>),
+      skpId: '${skp['id']}',
+      skpJabatan: _str(skp['jabatan']),
+      penilaian: PenilaianPredikat.fromJson(j['penilaian']),
+      rincianDiperbarui: DateTime.tryParse('${j['rincian_diperbarui'] ?? ''}')?.toLocal(),
+    );
+  }
+}
+
+class RencanaAksi {
+  const RencanaAksi({
+    required this.id,
+    required this.jenis,
+    required this.deskripsi,
+    this.target,
+    this.satuan,
+    this.realisasi,
+    required this.isSelesai,
+    this.eviden,
+    this.buktiUrl,
+  });
+  final String id;
+  final String jenis;
+  final String deskripsi;
+  final num? target;
+  final String? satuan;
+  final num? realisasi;
+  final bool isSelesai;
+  final String? eviden;
+  final String? buktiUrl;
+
+  String _n(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+  String? get targetLabel => target == null ? null : '${_n(target!)}${satuan != null ? ' $satuan' : ''}';
+  String? get realisasiLabel => realisasi == null ? null : '${_n(realisasi!)}${satuan != null ? ' $satuan' : ''}';
+
+  factory RencanaAksi.fromJson(Map<String, dynamic> j) => RencanaAksi(
+    id: '${j['id']}',
+    jenis: (j['jenis'] as String?) ?? 'individu',
+    deskripsi: (j['deskripsi'] as String?) ?? '-',
+    target: j['target'] is num ? j['target'] as num : num.tryParse('${j['target'] ?? ''}'),
+    satuan: _str(j['satuan']),
+    realisasi: j['realisasi'] is num ? j['realisasi'] as num : null,
+    isSelesai: j['is_selesai'] as bool? ?? false,
+    eviden: _str(j['eviden']),
+    buktiUrl: _str(j['bukti_url']),
+  );
+}
+
+class PenilaianIndikator {
+  const PenilaianIndikator({this.indikator, this.target, this.satuan, required this.rencanaAksi, required this.feedback});
+  final String? indikator;
+  final String? target;
+  final String? satuan;
+  final List<RencanaAksi> rencanaAksi;
+  final List<String> feedback;
+
+  String? get targetLabel => SkpIndikator(target: target, satuan: satuan).targetLabel;
+
+  factory PenilaianIndikator.fromJson(Map<String, dynamic> j) => PenilaianIndikator(
+    indikator: _str(j['indikator']),
+    target: _str(j['target']),
+    satuan: _str(j['satuan']),
+    rencanaAksi: ((j['rencana_aksi'] as List?) ?? []).map((e) => RencanaAksi.fromJson(e as Map<String, dynamic>)).toList(),
+    feedback: ((j['feedback'] as List?) ?? []).map((e) => _str((e as Map)['feedback'])).whereType<String>().toList(),
+  );
+}
+
+class PenilaianRhk {
+  const PenilaianRhk({this.rhk, this.jenis, this.rhkAtasan, required this.indikators});
+  final String? rhk;
+  final String? jenis;
+  final String? rhkAtasan;
+  final List<PenilaianIndikator> indikators;
+
+  bool get isTambahan => (jenis ?? '').toLowerCase().contains('tambahan');
+
+  factory PenilaianRhk.fromJson(Map<String, dynamic> j) => PenilaianRhk(
+    rhk: _str(j['rhk']),
+    jenis: _str(j['jenis']),
+    rhkAtasan: _str(j['rhk_atasan']),
+    indikators: ((j['indikators'] as List?) ?? []).map((e) => PenilaianIndikator.fromJson(e as Map<String, dynamic>)).toList(),
+  );
+}
+
+class PenilaianEviden {
+  const PenilaianEviden({this.label, this.url});
+  final String? label;
+  final String? url;
+
+  factory PenilaianEviden.fromJson(Map<String, dynamic> j) => PenilaianEviden(label: _str(j['label']), url: _str(j['url']));
+}
+
+class PenilaianRingkasan {
+  const PenilaianRingkasan({this.rencanaAksi = 0, this.rencanaAksiSelesai = 0, this.realisasi = 0, this.feedback = 0, this.eviden = 0});
+  final int rencanaAksi;
+  final int rencanaAksiSelesai;
+  final int realisasi;
+  final int feedback;
+  final int eviden;
+
+  factory PenilaianRingkasan.fromJson(Map<String, dynamic>? j) => PenilaianRingkasan(
+    rencanaAksi: _int(j?['rencana_aksi']),
+    rencanaAksiSelesai: _int(j?['rencana_aksi_selesai']),
+    realisasi: _int(j?['realisasi']),
+    feedback: _int(j?['feedback']),
+    eviden: _int(j?['eviden']),
+  );
+}
+
+class PenilaianDetail {
+  const PenilaianDetail({
+    required this.periode,
+    this.skpJabatan,
+    this.atasanNama,
+    this.penilaian,
+    this.isKinerjaHarian,
+    required this.ringkasan,
+    required this.rhks,
+    required this.rencanaAksiLain,
+    required this.feedbackLain,
+    required this.perilaku,
+    required this.eviden,
+    this.fetchedAt,
+    this.stale = false,
+    this.complete = true,
+    this.message,
+  });
+
+  final PenilaianPeriode periode;
+  final String? skpJabatan;
+  final String? atasanNama;
+  final PenilaianPredikat? penilaian;
+  final bool? isKinerjaHarian;
+  final PenilaianRingkasan ringkasan;
+  final List<PenilaianRhk> rhks;
+  final List<RencanaAksi> rencanaAksiLain;
+  final List<String> feedbackLain;
+  final List<SkpPerilaku> perilaku;
+  final List<PenilaianEviden> eviden;
+  final DateTime? fetchedAt;
+  final bool stale;
+  final bool complete;
+  final String? message;
+
+  List<RencanaAksi> get semuaRencanaAksi => [
+    for (final r in rhks)
+      for (final i in r.indikators) ...i.rencanaAksi,
+    ...rencanaAksiLain,
+  ];
+
+  factory PenilaianDetail.fromJson(Map<String, dynamic> j) {
+    final skp = (j['skp'] as Map?) ?? const {};
+    final meta = (j['meta'] as Map?) ?? const {};
+    return PenilaianDetail(
+      periode: PenilaianPeriode.fromJson(j['periode'] as Map<String, dynamic>),
+      skpJabatan: _str(skp['jabatan']),
+      atasanNama: skp['atasan'] is Map ? _str((skp['atasan'] as Map)['nama']) : null,
+      penilaian: PenilaianPredikat.fromJson(j['penilaian']),
+      isKinerjaHarian: j['is_kinerja_harian'] as bool?,
+      ringkasan: PenilaianRingkasan.fromJson(j['ringkasan'] as Map<String, dynamic>?),
+      rhks: ((j['rhks'] as List?) ?? []).map((e) => PenilaianRhk.fromJson(e as Map<String, dynamic>)).toList(),
+      rencanaAksiLain: ((j['rencana_aksi_lain'] as List?) ?? []).map((e) => RencanaAksi.fromJson(e as Map<String, dynamic>)).toList(),
+      feedbackLain: ((j['feedback_lain'] as List?) ?? []).map((e) => _str((e as Map)['feedback'])).whereType<String>().toList(),
+      perilaku: ((j['perilaku'] as List?) ?? []).map((e) => SkpPerilaku.fromJson(e as Map<String, dynamic>)).toList(),
+      eviden: ((j['eviden'] as List?) ?? []).map((e) => PenilaianEviden.fromJson(e as Map<String, dynamic>)).toList(),
+      fetchedAt: DateTime.tryParse('${meta['fetched_at'] ?? ''}')?.toLocal(),
+      stale: meta['stale'] as bool? ?? false,
+      complete: meta['complete'] as bool? ?? true,
+      message: _str(meta['message']),
     );
   }
 }

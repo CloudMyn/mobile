@@ -49,7 +49,15 @@ abstract class KinerjaBknService {
   Future<KinerjaSyncResult> syncMe({String? date, String? month});
   Future<KinerjaBulan> fetchUser(int userId, String month);
   Future<List<KinerjaBawahan>> fetchSubordinates(String month);
-  Future<List<KinerjaSkp>> fetchSkp(int year);
+
+  /// SKP sendiri, atau milik [userId] (atasan/admin).
+  Future<List<KinerjaSkp>> fetchSkp(int year, {int? userId});
+
+  /// Daftar laporan penilaian (SKP × periode) satu tahun.
+  Future<List<PenilaianItem>> fetchPenilaian(int year, {int? userId});
+
+  /// Rincian penilaian satu SKP pada satu periode; [refresh] memaksa tarik ulang dari BKN.
+  Future<PenilaianDetail> fetchPenilaianDetail(String skpId, String periodeId, {int? userId, bool refresh = false});
 
   /// Tarik ulang SKP sendiri dari BKN untuk satu tahun; mengembalikan pesan dari server.
   Future<String> syncSkp(int year);
@@ -80,12 +88,36 @@ class ApiKinerjaBknService implements KinerjaBknService {
   );
 
   @override
-  Future<List<KinerjaSkp>> fetchSkp(int year) => _get(
-    '/kinerja-bkn/me/skp',
+  Future<List<KinerjaSkp>> fetchSkp(int year, {int? userId}) => _get(
+    userId == null ? '/kinerja-bkn/me/skp' : '/kinerja-bkn/users/$userId/skp',
     {'tahun': year},
     (d) => (d as List).map((e) => KinerjaSkp.fromJson(e as Map<String, dynamic>)).toList(),
     'Gagal memuat SKP',
   );
+
+  @override
+  Future<List<PenilaianItem>> fetchPenilaian(int year, {int? userId}) => _get(
+    userId == null ? '/kinerja-bkn/me/laporan-penilaian' : '/kinerja-bkn/users/$userId/laporan-penilaian',
+    {'tahun': year},
+    (d) => (d as List).map((e) => PenilaianItem.fromJson(e as Map<String, dynamic>)).toList(),
+    'Gagal memuat laporan penilaian',
+  );
+
+  @override
+  Future<PenilaianDetail> fetchPenilaianDetail(String skpId, String periodeId, {int? userId, bool refresh = false}) async {
+    final base = userId == null ? '/kinerja-bkn/me' : '/kinerja-bkn/users/$userId';
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '$base/skp/$skpId/penilaian/$periodeId',
+        queryParameters: refresh ? {'refresh': 1} : null,
+        // Bila snapshot basi, server menarik 5 endpoint BKN dulu.
+        options: Options(receiveTimeout: const Duration(seconds: 90)),
+      );
+      return PenilaianDetail.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _map(e, 'Gagal memuat rincian penilaian');
+    }
+  }
 
   @override
   Future<void> refreshMe() async {

@@ -221,9 +221,21 @@ class _RhkCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(rhk.rhk ?? '-', style: typography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                      if (rhk.aspek != null && rhk.aspek!.trim().isNotEmpty) ...[
+                      if (rhk.rhkAtasan != null) ...[
                         SizedBox(height: AppSpacing.s4.h),
-                        SkpPill(label: rhk.aspek!, color: colors.secondary),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.call_split_rounded, size: 14, color: colors.secondary),
+                            SizedBox(width: AppSpacing.s4.w),
+                            Expanded(
+                              child: Text(
+                                'Mendukung RHK atasan: ${rhk.rhkAtasan}',
+                                style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7)),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ],
                   ),
@@ -281,6 +293,12 @@ class _PerilakuTile extends StatelessWidget {
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         title: Text(p.perilaku ?? p.kode ?? '-', style: typography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
         children: [
+          for (final t in p.detil)
+            Padding(
+              padding: EdgeInsets.only(bottom: 2.h),
+              child: Text('• $t', style: typography.bodySmall),
+            ),
+          if (p.detil.isNotEmpty) SizedBox(height: AppSpacing.s8.h),
           Text('Ekspektasi khusus pimpinan', style: typography.labelSmall.copyWith(color: colors.onSurface.withValues(alpha: 0.65))),
           SizedBox(height: AppSpacing.s4.h),
           Text(ekspektasi == null || ekspektasi.isEmpty ? 'Belum diisi.' : ekspektasi, style: typography.bodySmall),

@@ -220,8 +220,11 @@ class KinerjaBawahanBknController extends GetxController {
 }
 
 class KinerjaSkpController extends GetxController {
-  KinerjaSkpController({required KinerjaBknService service}) : _service = service;
+  KinerjaSkpController({required KinerjaBknService service, this.userId}) : _service = service;
   final KinerjaBknService _service;
+
+  /// null = SKP sendiri; selain itu SKP pegawai lain (atasan/admin), hanya baca.
+  final int? userId;
 
   final year = DateTime.now().year.obs;
   final items = <KinerjaSkp>[].obs;
@@ -238,7 +241,7 @@ class KinerjaSkpController extends GetxController {
     loading.value = true;
     error.value = null;
     try {
-      items.assignAll(await _service.fetchSkp(year.value));
+      items.assignAll(await _service.fetchSkp(year.value, userId: userId));
     } catch (e) {
       error.value = errorText(e);
     } finally {
@@ -270,6 +273,98 @@ class KinerjaSkpController extends GetxController {
       );
     } finally {
       syncing.value = false;
+    }
+  }
+}
+
+/// Daftar laporan hasil penilaian per periode (sendiri atau pegawai lain).
+class KinerjaPenilaianController extends GetxController {
+  KinerjaPenilaianController({required KinerjaBknService service, this.userId}) : _service = service;
+  final KinerjaBknService _service;
+  final int? userId;
+
+  final year = DateTime.now().year.obs;
+  final items = <PenilaianItem>[].obs;
+  final loading = false.obs;
+  final error = RxnString();
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> load() async {
+    loading.value = true;
+    error.value = null;
+    try {
+      items.assignAll(await _service.fetchPenilaian(year.value, userId: userId));
+    } catch (e) {
+      error.value = errorText(e);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  Future<void> shiftYear(int delta) async {
+    year.value += delta;
+    await load();
+  }
+}
+
+/// Rincian satu laporan penilaian (SKP × periode).
+class KinerjaPenilaianDetailController extends GetxController {
+  KinerjaPenilaianDetailController({required KinerjaBknService service, required this.skpId, required this.periodeId, this.userId})
+    : _service = service;
+  final KinerjaBknService _service;
+  final String skpId;
+  final String periodeId;
+  final int? userId;
+
+  final detail = Rxn<PenilaianDetail>();
+  final loading = false.obs;
+  final refreshing = false.obs;
+  final error = RxnString();
+
+  @override
+  void onInit() {
+    super.onInit();
+    load();
+  }
+
+  Future<void> load() async {
+    loading.value = true;
+    error.value = null;
+    try {
+      detail.value = await _service.fetchPenilaianDetail(skpId, periodeId, userId: userId);
+    } catch (e) {
+      error.value = errorText(e);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  /// Paksa tarik ulang rincian dari BKN.
+  Future<void> refreshFromBkn() async {
+    if (refreshing.value) return;
+    refreshing.value = true;
+    try {
+      detail.value = await _service.fetchPenilaianDetail(skpId, periodeId, userId: userId, refresh: true);
+      final d = detail.value!;
+      AppFeedback.showSnackbar(
+        title: 'Laporan penilaian',
+        message: d.stale ? (d.message ?? 'BKN belum dapat dihubungi; menampilkan data terakhir.') : 'Data terbaru dari BKN sudah dimuat.',
+        type: d.stale ? FeedbackType.warning : FeedbackType.success,
+      );
+    } catch (e) {
+      final tooOften = e is ApiException && e.statusCode == 429;
+      AppFeedback.showSnackbar(
+        title: tooOften ? 'Terlalu sering' : 'Gagal menarik dari BKN',
+        message: errorText(e),
+        type: tooOften ? FeedbackType.warning : FeedbackType.error,
+      );
+    } finally {
+      refreshing.value = false;
     }
   }
 }

@@ -12,11 +12,16 @@ import '../../data/services/kinerja_bkn_service.dart';
 import '../../data/models/kinerja_bkn_models.dart';
 import '../controllers/kinerja_bkn_controller.dart';
 import '../widgets/skp_widgets.dart';
+import 'kinerja_penilaian_page.dart';
 import 'kinerja_skp_detail_page.dart';
 
 /// SKP milik sendiri (cermin BKN, hanya baca).
 class KinerjaSkpPage extends StatefulWidget {
-  const KinerjaSkpPage({super.key});
+  const KinerjaSkpPage({super.key, this.userId, this.name});
+
+  /// null = SKP sendiri; selain itu SKP pegawai lain (atasan/admin), tanpa tombol tarik.
+  final int? userId;
+  final String? name;
 
   @override
   State<KinerjaSkpPage> createState() => _KinerjaSkpPageState();
@@ -24,7 +29,7 @@ class KinerjaSkpPage extends StatefulWidget {
 
 class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
   late final KinerjaSkpController c;
-  static const _tag = 'kinerja_skp_bkn';
+  late final String _tag = 'kinerja_skp_bkn_${widget.userId ?? 'me'}';
 
   @override
   void initState() {
@@ -32,7 +37,10 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
     if (Get.isRegistered<KinerjaSkpController>(tag: _tag)) {
       Get.delete<KinerjaSkpController>(tag: _tag);
     }
-    c = Get.put(KinerjaSkpController(service: Get.find<KinerjaBknService>()), tag: _tag);
+    c = Get.put(
+      KinerjaSkpController(service: Get.find<KinerjaBknService>(), userId: widget.userId),
+      tag: _tag,
+    );
   }
 
   @override
@@ -48,7 +56,17 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: const AppTopAppBar(title: 'SKP Saya', variant: AppTopAppBarVariant.withBack),
+      appBar: AppTopAppBar(
+        title: widget.name == null ? 'SKP Saya' : 'SKP ${widget.name}',
+        variant: AppTopAppBarVariant.withBack,
+        actions: [
+          IconButton(
+            tooltip: 'Laporan Penilaian',
+            icon: const Icon(Icons.workspace_premium_outlined),
+            onPressed: () => Get.to(() => KinerjaPenilaianPage(userId: widget.userId, name: widget.name)),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Obx(
@@ -64,21 +82,22 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16.w),
-            child: Obx(
-              () => SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: c.syncing.value ? null : c.sync,
-                  icon: c.syncing.value
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.sync_rounded),
-                  label: Text(c.syncing.value ? 'Menarik dari BKN…' : 'Tarik SKP ${c.year.value} dari BKN'),
+          if (widget.userId == null)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16.w),
+              child: Obx(
+                () => SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: c.syncing.value ? null : c.sync,
+                    icon: c.syncing.value
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.sync_rounded),
+                    label: Text(c.syncing.value ? 'Menarik dari BKN…' : 'Tarik SKP ${c.year.value} dari BKN'),
+                  ),
                 ),
               ),
             ),
-          ),
           SizedBox(height: AppSpacing.s8.h),
           Expanded(
             child: Obx(() {
