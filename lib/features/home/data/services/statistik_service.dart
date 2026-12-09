@@ -39,9 +39,10 @@ class StatistikService {
     required int year,
   }) async {
     try {
+      final monthParam = '$year-${month.toString().padLeft(2, '0')}';
       final response = await _dio.get<Map<String, dynamic>>(
         '/mobile/tpp/my',
-        queryParameters: {'month': month, 'year': year},
+        queryParameters: {'month': monthParam},
       );
       return ApiResponse.fromJson(
         response.data!,
