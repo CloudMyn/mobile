@@ -9,7 +9,10 @@ import '../../../../design_system/tokens/app_colors.dart';
 import '../../../../design_system/tokens/app_spacing.dart';
 import '../../../../design_system/tokens/app_typography.dart';
 import '../../data/services/kinerja_bkn_service.dart';
+import '../../data/models/kinerja_bkn_models.dart';
 import '../controllers/kinerja_bkn_controller.dart';
+import '../widgets/skp_widgets.dart';
+import 'kinerja_skp_detail_page.dart';
 
 /// SKP milik sendiri (cermin BKN, hanya baca).
 class KinerjaSkpPage extends StatefulWidget {
@@ -93,34 +96,9 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
                     for (final s in c.items)
                       Padding(
                         padding: EdgeInsets.only(bottom: AppSpacing.s12.h),
-                        child: AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${s.periodeAwal ?? '-'} s.d. ${s.periodeAkhir ?? '-'}', style: typography.titleSmall),
-                              if (s.status != null) Text('Status: ${s.status}', style: typography.bodySmall),
-                              if (s.jabatan != null)
-                                Text(s.jabatan!, style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7))),
-                              if (s.atasanNama != null)
-                                Text(
-                                  'Atasan: ${s.atasanNama}',
-                                  style: typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.7)),
-                                ),
-                              SizedBox(height: AppSpacing.s8.h),
-                              for (final r in s.rhks) ...[
-                                Divider(color: colors.outline.withValues(alpha: 0.3)),
-                                Text(r.rhk ?? '-', style: typography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                                for (final i in r.indikators)
-                                  Padding(
-                                    padding: EdgeInsets.only(top: 4.h),
-                                    child: Text(
-                                      '• ${i.indikator ?? '-'}${i.target != null ? ' (target ${i.target}${i.satuan != null ? ' ${i.satuan}' : ''})' : ''}',
-                                      style: typography.bodySmall,
-                                    ),
-                                  ),
-                              ],
-                            ],
-                          ),
+                        child: _SkpSummaryCard(
+                          skp: s,
+                          onTap: () => Get.to(() => KinerjaSkpDetailPage(skp: s)),
                         ),
                       ),
                   ],
@@ -128,6 +106,53 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
               );
             }),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkpSummaryCard extends StatelessWidget {
+  const _SkpSummaryCard({required this.skp, required this.onTap});
+  final KinerjaSkp skp;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).extension<AppColors>()!;
+    final typography = Theme.of(context).extension<AppTypography>()!;
+    final muted = typography.bodySmall.copyWith(color: colors.onSurface.withValues(alpha: 0.65));
+
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Text(skpPeriodeLabel(skp), style: typography.titleSmall)),
+                    SizedBox(width: AppSpacing.s8.w),
+                    SkpStatusBadge(skp: skp),
+                  ],
+                ),
+                if (skp.jabatan != null) ...[
+                  SizedBox(height: AppSpacing.s4.h),
+                  Text(skp.jabatan!, style: typography.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ],
+                if (skp.atasanNama != null) Text('Atasan: ${skp.atasanNama}', style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                SizedBox(height: AppSpacing.s8.h),
+                Text(
+                  skp.hasDetail ? '${skp.rhks.length} RHK · ${skp.indikatorCount} indikator' : 'Detail belum ditarik dari BKN',
+                  style: muted.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: colors.onSurface.withValues(alpha: 0.5)),
         ],
       ),
     );
