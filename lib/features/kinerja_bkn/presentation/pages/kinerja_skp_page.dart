@@ -61,6 +61,22 @@ class _KinerjaSkpPageState extends State<KinerjaSkpPage> {
               ],
             ),
           ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16.w),
+            child: Obx(
+              () => SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: c.syncing.value ? null : c.sync,
+                  icon: c.syncing.value
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.sync_rounded),
+                  label: Text(c.syncing.value ? 'Menarik dari BKN…' : 'Tarik SKP ${c.year.value} dari BKN'),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: AppSpacing.s8.h),
           Expanded(
             child: Obx(() {
               if (c.loading.value && c.items.isEmpty) return const Center(child: CircularProgressIndicator());

@@ -50,6 +50,9 @@ abstract class KinerjaBknService {
   Future<KinerjaBulan> fetchUser(int userId, String month);
   Future<List<KinerjaBawahan>> fetchSubordinates(String month);
   Future<List<KinerjaSkp>> fetchSkp(int year);
+
+  /// Tarik ulang SKP sendiri dari BKN untuk satu tahun; mengembalikan pesan dari server.
+  Future<String> syncSkp(int year);
 }
 
 class ApiKinerjaBknService implements KinerjaBknService {
@@ -105,6 +108,20 @@ class ApiKinerjaBknService implements KinerjaBknService {
       return KinerjaSyncResult.fromJson(res.data ?? const {});
     } on DioException catch (e) {
       throw _map(e, 'Gagal menarik data dari BKN');
+    }
+  }
+
+  @override
+  Future<String> syncSkp(int year) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/kinerja-bkn/me/skp/refresh',
+        queryParameters: {'tahun': year},
+        options: Options(receiveTimeout: const Duration(seconds: 120)),
+      );
+      return (res.data?['message'] as String?) ?? 'SKP berhasil ditarik dari BKN.';
+    } on DioException catch (e) {
+      throw _map(e, 'Gagal menarik SKP dari BKN');
     }
   }
 

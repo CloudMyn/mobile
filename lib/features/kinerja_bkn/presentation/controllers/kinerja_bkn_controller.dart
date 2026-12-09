@@ -250,4 +250,26 @@ class KinerjaSkpController extends GetxController {
     year.value += delta;
     await load();
   }
+
+  final syncing = false.obs;
+
+  /// Tarik ulang SKP tahun terpilih dari BKN, lalu muat ulang.
+  Future<void> sync() async {
+    if (syncing.value) return;
+    syncing.value = true;
+    try {
+      final msg = await _service.syncSkp(year.value);
+      AppFeedback.showSnackbar(title: 'Sinkron SKP', message: msg, type: FeedbackType.success);
+      await load();
+    } catch (e) {
+      final tooOften = e is ApiException && e.statusCode == 429;
+      AppFeedback.showSnackbar(
+        title: tooOften ? 'Terlalu sering' : 'Gagal menarik SKP',
+        message: errorText(e),
+        type: tooOften ? FeedbackType.warning : FeedbackType.error,
+      );
+    } finally {
+      syncing.value = false;
+    }
+  }
 }
